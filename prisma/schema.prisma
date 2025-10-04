@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  profiles      InstagramProfile[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model InstagramProfile {
+  id               String   @id @default(cuid())
+  userId           String
+  handle           String
+  instagramUserId  String?
+  averageEngagement Float   @default(0)
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts            Post[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, handle])
+  @@index([userId])
+}
+
+model Post {
+  id                String           @id @default(cuid())
+  profileId         String
+  instagramPostId   String           @unique
+  caption           String?
+  mediaUrl          String?
+  mediaType         String?
+  permalink         String?
+  timestamp         DateTime
+  likesCount        Int              @default(0)
+  commentsCount     Int              @default(0)
+  engagement        Float            @default(0)
+  isViral           Boolean          @default(false)
+  profile           InstagramProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  summary           PostSummary?
+  sentimentAnalysis SentimentAnalysis[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([profileId])
+  @@index([timestamp])
+}
+
+model PostSummary {
+  id        String   @id @default(cuid())
+  postId    String   @unique
+  summary   String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model SentimentAnalysis {
+  id         String   @id @default(cuid())
+  postId     String
+  commentText String
+  sentiment  String
+  score      Float
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([postId])
+}
